@@ -37,11 +37,13 @@
 * **[Node Identity](Node-Identity)**
 * **[Egress Security Policy](Egress-Security-Policy)**
 * **[HotSwap](HotSwap)**
+* **[Hot-Restart](Hot-Restart)**
 * **[LAUNCH](LAUNCH)**
 
 #### Diagnostics and Reference
 * **[Troubleshooting](Troubleshooting)**
 * **[Log Message Reference](Log-Message-Reference)**
+* **[Project Structure](Project-Structure)**
 * **[CI and Release Process](CI-and-Release-Process)**
 * **[Review Findings](REVIEW_FINDINGS)**
 * **[Distro Matrix CI](Distro-Matrix-CI)**
