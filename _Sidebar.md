@@ -40,7 +40,6 @@
 * **[LAUNCH](LAUNCH)**
 
 #### Diagnostics and Reference
-* **[Project Structure](Project-Structure)**
 * **[Troubleshooting](Troubleshooting)**
 * **[Log Message Reference](Log-Message-Reference)**
 * **[CI and Release Process](CI-and-Release-Process)**
