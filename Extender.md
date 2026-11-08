@@ -5,12 +5,31 @@ An extender is a provider that also listens on a port the internet can reach, so
 ## Before you start
 
 - The extender role needs inbound TCP 443. That port needs privilege on Linux, FreeBSD, and macOS, and an inbound firewall rule on Windows.
-- A normal install stays unprivileged at user level. Run `urnet-tools extender setup` as the one-time privileged configuration step to grant the required binding privilege or firewall access; this step can safely be re-run after an update or binary swap to repair dropped capabilities. Run `urnet-tools extender about` for a short description of the role and its ports.
+- A normal install stays unprivileged at user level. On supported hosts, run `urnet-tools extender setup` to inspect binding privilege and firewall access; it can safely be re-run after an update or binary swap to repair dropped capabilities. On FreeBSD, extender setup is untested this release and prints manual commands only; it does not elevate or change the host. Regular providing is unaffected. Run `urnet-tools extender about` for a short description of the role and its ports.
 - A host with a public IPv4 address where you control inbound TCP 443, both in the host firewall and in any router or cloud security group in front of it.
 - A free TCP 443 on that host. If another process holds it, the role stays off while the provider keeps providing without listening.
 - A provider that runs direct. A provider with proxies configured never listens, because the role must bind this host's own ports and publish this host's own address, and a proxied identity can do neither.
 - A first-run auth code from [ur.io](https://ur.io), or a volume that already holds a signed-in provider.
-- Docker containers are not automated by `extender setup`. For Docker, publish `-p 443:443 -p 443:443/udp -p 4053:4053/udp`, and supply either `--cap-add=NET_BIND_SERVICE` or `--network host`. Publishing is only half of it: the host firewall still has to allow the ports.
+- Docker containers are not automated by `extender setup`. For bridge networking, publish `-p 443:443 -p 443:443/udp -p 4053:4053/udp` and allow the ports in the host firewall. A non-root process may need `--cap-add=NET_BIND_SERVICE` to bind TCP 443. UDP 53 is optional and user-managed; setup does not open it. If you want to expose it and the host port is free, publish `-p 53:53/udp` and manage its firewall rule yourself. The DNS ports answer public DNS queries, so expose them deliberately.
+- For Compose IPv6, enable IPv6 on the Compose network and configure routing and port publishing. Changing only Docker's default bridge does not configure a Compose-created network. Check reachability from outside.
+
+## Prepare the host with `urnet-tools extender setup`
+
+```sh
+urnet-tools extender setup
+urnet-tools extender setup --dry-run
+urnet-tools extender setup --yes
+```
+
+`urnet-tools extender setup` inspects the host and proposes only the missing privilege and firewall steps:
+
+1. **Port 443 occupancy.** On hosts where setup runs checks, it checks whether another process already holds TCP 443 and stops if one does. macOS `lsof` inspection matches the exact local port. The FreeBSD port checker uses `sockstat`, but print-only FreeBSD setup returns before running it.
+2. **Low-port bind privilege.** On Linux, checks the installed provider binary's capabilities and the process capability bounding set (`/proc/self/status` `CapBnd`). When needed, it plans a `setcap` command that preserves existing file capabilities. It refuses an unsafe or unreadable capability set and does not set capabilities on a symlink or non-regular file.
+3. **Host firewall rules.** Inspects the active local firewall for inbound TCP 443 (required TLS carrier), UDP 443 (optional QUIC carrier) and UDP 4053 (optional DNS carrier). When `ufw` is active and ports are not reported open, setup plans all three allow commands (`ufw allow 443/tcp`, `ufw allow 443/udp`, and `ufw allow 4053/udp`); only `firewalld` filters per rule, planning only the missing runtime and permanent rules. For `iptables`/`ip6tables` and `nftables`, setup only checks whether the service is active; setup neither inspects nor applies anything for them, printing suggested rules for manual configuration. Windows Firewall rules are added if missing, and FreeBSD setup prints manual instructions only. UDP 53 is optional and user-managed; setup does not open it.
+4. **Confirmation gate.** Prints the platform and firewall commands under `Commands to run:`, then asks `Execute these commands? [y/N]: ` before changing anything. Use `-y`/`--yes` or `-f`/`--force` to approve non-interactively; elevation alone is not approval. `-n`/`--dry-run` prints the plan without applying it. You can also select a target provider. Setup recomputes the plan after confirmation and refuses it if it changed. An unverified firewalld plan is rejected before changes. Firewalld rules are added separately to runtime and permanent configuration, without a reload.
+5. **Bind verification.** On Linux, after capability checks, runs `<provider-binary> --extender-bind-probe` as the provider's user (`sudo -n -u <user>`) when TCP 443 is free to confirm a live low-port bind. When the running provider already holds TCP 443 or the probe cannot run without a password prompt, `setup` states plainly that the live TCP 443 bind was not tested.
+
+Docker containers are not modified by `extender setup`; publish the ports on `docker run` or use `--network host` as shown below, and allow the ports in the host firewall.
 
 ## Steps
 
@@ -112,7 +131,9 @@ Expected result: the role comes back on its own when the time shown has passed, 
 
 TCP 443 is the one port the role cannot do without. While it cannot bind, the role is fully off: no UDP carrier, no node, no activation.
 
-After a restart another process may still hold that port for a moment. The miner retries quickly at first, seconds apart, and then every three minutes, so the role comes back on its own once the port is free. Restarting again before it settles only adds another wait: restart once and leave it.
+After a restart another process may still hold that port for a moment. The miner retries quickly at first, seconds apart, and then every three minutes, so the role comes back on its own once the port is free. A hot-swap can race the old process releasing the port, so recovery may wait for a retry. Restarting again before it settles only adds another wait: restart once and leave it.
+
+If Docker RAM logs are enabled, the log follower may replay retained lines after a trim. Treat repeated lines as possible replays, not necessarily new events.
 
 ## What this does not tell you
 
