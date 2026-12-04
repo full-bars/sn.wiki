@@ -1,7 +1,7 @@
 # Bittensor Fleet (Head Tier)
 
 > [!WARNING]
-> **Most operators can stop here.** This is the optional, advanced head tier. Not using it costs nothing, and a signed network consent already earns your nodes the pool share. Read [Bittensor Head Tier](/full-bars/sn/wiki/Bittensor-Head-Tier) first, including its current status.
+> **Most operators can stop here.** This is the optional, advanced head tier. Not using it costs nothing, and a signed network consent already earns your nodes the pool share. Read [Bittensor Head Tier](https://github.com/full-bars/sn/wiki/Bittensor-Head-Tier) first, including its current status.
 
 
 > [!NOTE]
@@ -11,7 +11,7 @@
 
 Read commands are safe to run anywhere. The write commands (`register`, `publish`, `bind`, `revoke`) and every seed file they read belong on a workstation or a locked-down host where possible, never a mining host: the fleet coldkey seed pays the registration burn, and the client and hotkey seeds sign bindings the whole fleet depends on.
 
-The rest of the Subnet 25 operations, including pool claims, wallet mapping and the claim daemons, are in [Bittensor operations](/full-bars/sn/wiki/Bittensor-Operations).
+The rest of the Subnet 25 operations, including pool claims, wallet mapping and the claim daemons, are in [Bittensor operations](https://github.com/full-bars/sn/wiki/Bittensor-Operations).
 
 ## What the fleet group is and who runs it
 
@@ -21,7 +21,7 @@ The group has no daemon and no background loop: every command is a single run ov
 
 ## The manifest
 
-Every subcommand reads the same JSON document (`--manifest=<path>`), schema `urnetwork-fleet-manifest-v1`. The manifest is the single source for the fleet identity.
+The fleet lifecycle commands use a JSON document (`--manifest=<path>`), schema `urnetwork-fleet-manifest-v1`. The `init` command creates it. The storage preparation commands do not use a manifest. The manifest is the single source for the fleet identity.
 
 - `schema`: the fixed schema string `urnetwork-fleet-manifest-v1`.
 - `chain_id`: the EVM chain id; mainnet manifests are chain 964 and require the reviewed runtime pin below, testnet manifests are chain 945.
@@ -123,7 +123,7 @@ The broadcast is journaled under the provider state (exact SCALE bytes plus a tr
 provider fleet publish --manifest=/path/to/fleet-manifest.json --hotkey_seed_file=/path/to/hotkey.seed --substrate=<ws_url>
 ```
 
-There is no plan flag and no dry run for publish: it always writes. Before signing, it refuses a hotkey that is the subnet owner hotkey or whose UID holds a validator permit; the role is read at the finalized block it signs against and any read error refuses. Run it after `register`, and again whenever the manifest generation changes. Commitments are written in the tagged `urfleet1` (Raw40) format that the commitment oracle mirrors, so a fleet published before the tag holds an untagged commitment and must be republished with `provider fleet publish` before ~block 9,360,673.
+There is no plan flag and no dry run for publish: it always writes. Before signing, it refuses a hotkey that is the subnet owner hotkey or whose UID holds a validator permit; the role is read at the finalized block it signs against and any read error refuses. Run it after `register`, and again whenever the manifest generation changes. Commitments are written in the tagged `urfleet1` (Raw40) format that the commitment oracle mirrors, so a fleet published before the tag holds an untagged commitment and must republish with `provider fleet publish`. The earlier transition window ended around block 9,360,673.
 
 ## bind
 
@@ -144,7 +144,7 @@ provider fleet bind \
 Before anything is sent, the command walks `--rpc` endpoints in order, checks the reported chain id against the manifest `chain_id`, simulates the call and estimates gas. With `--dry-run` it stops there and prints the intent without sending; without it, the transaction is sent and waited on through mining and finality.
 
 > [!WARNING]
-> On mainnet a bind reverts with `StaleCommitment()` until the commitment oracle has copied your published commitment to chain 964. The oracle does this by itself, usually within minutes of the commitment becoming final. See [Head Tier: current status](/full-bars/sn/wiki/Bittensor-Head-Tier#current-status).
+> On mainnet a bind reverts with `StaleCommitment()` until the commitment oracle has copied your published commitment to chain 964. The oracle does this by itself, usually within minutes of the commitment becoming final. See [Head Tier: current status](https://github.com/full-bars/sn/wiki/Bittensor-Head-Tier#current-status).
 
 ## sign
 
@@ -180,13 +180,13 @@ Without `--dry-run` the transaction is sent and waited on; `--dry-run` stops at 
 
 ## The runtime authority pin
 
-Fleet commands authenticate the native runtime before they sign or decode anything. What they authenticate depends on the manifest chain.
+Networked fleet lifecycle commands authenticate the native runtime before they sign or decode chain data. Offline `fleet manifest` and `fleet sign` do not contact the chain. What networked commands authenticate depends on the manifest chain.
 
 - Mainnet (chain 964): `--mainnet-runtime-authority=<path>` plus `--mainnet-runtime-authority-sha256=<64 lowercase hex digits>` pin the independently reviewed runtime authority document by its exact bytes. The document is strict JSON (schema `urnetwork-mainnet-fleet-runtime-authority-v1`, or the `-v2` catalog form listing up to 8 reviewed artifacts with their allowed purposes; at most 16 KiB) that binds the chain, subnet and coordinator to the reviewed runtime version, code hash and metadata hash, and it must agree with the manifest. Every endpoint that becomes the signing connection must authenticate the runtime against that pin, including the fresh genesis and chain name; endpoints are tried in order and a non-matching one is refused before any signing. On the EVM side, failover is limited to failed transport construction, so a reached wrong chain id or artifact is a hard refusal rather than approval by fallback.
 - Testnet (chain 945): the release runtime artifact is the default. `--provisional-runtime-compatibility=<profile>` with `--runtime-observation-dir=<path>` selects the explicit consumed-runtime profile (`urnetwork-subtensor-consumed-interface-v1`), with an absolute observation directory that receives the observations. The flags are presence-paired: giving one without a valid value for the other is refused.
 
 > [!WARNING]
-> Mainnet writes are refused without both mainnet authority flags and matching bytes, and the provisional testnet flags cannot be combined with them. The reviewed documents for runtime 491 and runtime 497 are in `mainnet/fleet-runtime-authority/` with their SHA-256 values. A chain on a runtime with no published document refuses the write until a review approves one.
+> Mainnet writes are refused without both mainnet authority flags and matching bytes, and the provisional testnet flags cannot be combined with them. The reviewed documents for runtime 491, runtime 497 and runtime 498 are in `mainnet/fleet-runtime-authority/` with their SHA-256 values. A chain on a runtime with no published document refuses mainnet writes and status until a review approves one.
 
 ## Durable volumes for fleet writes
 
@@ -213,10 +213,10 @@ provider fleet storage apply --plan=<path> --plan-sha256=sha256:<digest>
 
 The command runs on Linux (ext4, xfs or btrfs) and on macOS with a local APFS volume. It needs 128 MiB and 16,384 inodes free for each journal, a private directory, and an empty one. It refuses a directory that holds anything its plan did not record, so a plan and its apply must run against the same state, in order. Plan runs every read-only input check apply runs, for both journals, before either is enrolled, so a refused input leaves nothing prepared. A failure inside the shared apply can still leave partial progress, and running the same apply again continues from the same plan.
 
-The full procedure, including how to read the filesystem facts and what to keep afterwards, is [Preparing storage for mainnet writes](https://github.com/full-bars/sn/blob/main/miner/FLEET-MAINNET-RUNTIME.md#preparing-storage-for-mainnet-writes). [Fleet Storage](/full-bars/sn/wiki/Fleet-Storage) walks the three steps and gives the refusals each one can answer.
+The full procedure, including how to read the filesystem facts and what to keep afterwards, is [Preparing storage for mainnet writes](https://github.com/full-bars/sn/blob/main/miner/FLEET-MAINNET-RUNTIME.md#preparing-storage-for-mainnet-writes). [Fleet Storage](https://github.com/full-bars/sn/wiki/Fleet-Storage) walks the three steps and gives the refusals each one can answer.
 
 > [!NOTE]
-> This is a different schema from the claim daemons' declaration (`urnetwork-durable-volumes-v2`, see [Claim Daemons](/full-bars/sn/wiki/Bittensor-Claim-Daemons#durable-volumes)). The daemons refuse an owner-local file, so you cannot reuse one declaration for both.
+> This is a different schema from the claim daemons' declaration (`urnetwork-durable-volumes-v2`, see [Claim Daemons](https://github.com/full-bars/sn/wiki/Bittensor-Claim-Daemons#durable-volumes)). The daemons refuse an owner-local file, so you cannot reuse one declaration for both.
 
 ## Seed files
 

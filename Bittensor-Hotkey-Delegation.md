@@ -1,7 +1,7 @@
 # Bittensor Hotkey Delegation
 
 > [!TIP]
-> **Most operators can stop here.** If you log in with a website account and have signed the network consent (see the [Quick Start](/full-bars/sn/wiki/Bittensor-Quick-Start)), you do not need hotkey delegation. There is one operator in the published list today, and your network consent already covers you there.
+> **Most operators can stop here.** If you log in with a website account and have signed the network consent (see the [Quick Start](https://github.com/full-bars/sn/wiki/Bittensor-Quick-Start)), you do not need hotkey delegation. There is one operator in the published list today, and your network consent already covers you there.
 
 > [!NOTE]
 > Checked against this fork's `main` (2026-10-21). These commands are in the miner image's `provider` (`ghcr.io/full-bars/sn:miner`).
@@ -35,11 +35,11 @@ So the delegation is a fallback. **If the hotkey's account already has a network
 
 ## When it starts
 
-A delegation earns from the operator's current epoch **plus 2**. It is never backdated. Sign early if an epoch matters to you, because epochs already under way are not covered.
+A new delegation starts no earlier than the operator's current epoch **plus 2**. If it replaces an earlier delegation, it may start later. The global consent must also cover the epoch. Sign early if an epoch matters to you, because epochs already under way are not covered.
 
 ## Quick recipe
 
-Run this on your own Linux or macOS computer, with the hotkey seed file there. Run the `set` step once from **each provider you run**, so every operator you serve stores the chain and the delegation.
+Run this on your own Linux or macOS computer, with the hotkey seed file there. `set` submits to each listed operator for which this state directory has a credential. It reports operators awaiting authentication.
 
 **Coldkey signs somewhere else** (extension, btcli, hardware wallet):
 
@@ -80,11 +80,11 @@ Then `set`:
 
 1. adds the hotkey signature and verifies the whole chain,
 2. writes the generation to `hotkey-wallet/originals.json`, **before** asking the operator,
-3. submits the chain and the delegation to the operator this provider uses (its saved network config, otherwise the default platform URL).
+3. submits the chain and delegation to authenticated listed operators.
 
 The operator gets its own output line. If submission fails, the command exits 1 with `N of M authenticated operators do not adopt the head yet; set it again with the same --message and --signature`. Because the generation is already stored locally, a retry resubmits that head instead of signing a new one.
 
-Running the same `set` again is always safe:
+Running the same `set` again reuses the stored head:
 
 - It reuses the stored head and resubmits the chain and the delegation.
 - With `--coldkey_seed_file` and the same coldkey and epochs it prints `generation N is already stored for this coldkey and these epochs; resubmitting it` instead of signing a new generation.
@@ -100,7 +100,7 @@ Run `provider wallet hotkey status` and read the operator line.
 |---|---|---|
 | `adopts the head, generation N, from epoch A through B` and no caveats | Working. | Nothing. |
 | `not effective: the window ends at epoch A and the operator is at epoch B; ...` | The delegation window ends before the operator's epoch plus 2. | A running provider renews it on its hourly upkeep. Or run the same `set` again. |
-| A caveat naming a signed **network** consent | That consent outranks the delegation, so its coldkey is paid. | Nothing, if that is the coldkey you want. Otherwise replace the network consent (see the [Quick Start](/full-bars/sn/wiki/Bittensor-Quick-Start#changing-your-wallet)). |
+| A caveat naming a signed **network** consent | That consent outranks the delegation, so its coldkey is paid. | Nothing, if that is the coldkey you want. Otherwise replace the network consent (see the [Quick Start](https://github.com/full-bars/sn/wiki/Bittensor-Quick-Start#changing-your-wallet)). |
 | `delegates to hotkey X at generation N, not the head` | The operator holds an older head or another hotkey. | Run `set` from that provider. |
 | `no hotkey delegation` | The operator holds none. | Run `set` from that provider. |
 | `unavailable: <error>` | The operator could not be asked. | Check the network, then retry. |
@@ -131,7 +131,7 @@ provider wallet hotkey status [--hotkey_seed_file=<path>] [--operators-url=<url>
 | `--coldkey_seed_file` | Local coldkey signing for `set`. Mode `0600`, never created by the tool. Use it on your own computer, never on a fleet node. |
 | `--message`, `--signature` | The offline signature, always together. The message is exactly what `challenge` printed, or its one-line form with a literal `\n` per line break. The signature is the coldkey's 64-byte sr25519 signature as hex (`0x` optional). |
 | `--wallet-from-epoch`, `--wallet-through-epoch` | The consent's earning window, always together. At most 65,536 epochs: through is at most 65,535 after from. |
-| `--operators-url` | The operator list used by the operators family. The hotkey commands still resolve their one operator from the provider's saved network config, not from this list. |
+| `--operators-url` | The operator list used to select the authenticated targets of the hotkey commands. |
 
 ## Generations and earning windows
 
@@ -140,7 +140,7 @@ provider wallet hotkey status [--hotkey_seed_file=<path>] [--operators-url=<url>
 - Generation 1 takes its subnet (chain, genesis hash and netuid) from the authenticated operator. Later generations keep it.
 - Without epoch flags, generation 1 covers epochs 0 through 65535. A later generation starts at the operator's current epoch plus 1, or just after the previous generation's start if that is later.
 - A delegation starts at the operator's current epoch plus 2, or just after the previous delegation's start if that is later.
-- Every window ends 65,535 epochs after its start, with or without the epoch flags.
+- The global consent window ends 65,535 epochs after its start by default. If you set both epoch flags, it ends at the through epoch you choose, at most 65,535 epochs after the from epoch. Each operator delegation has its own window ending 65,535 epochs after its start.
 
 ## Safety
 
@@ -149,4 +149,4 @@ provider wallet hotkey status [--hotkey_seed_file=<path>] [--operators-url=<url>
 - **Seed files are read, never created.** They must be private files you own. They are never logged. A missing or unsafe seed file is an error that names its path.
 - **Linux and macOS only.** Seed custody does not support Windows. There a seed load fails with `private seed file custody is unsupported on this platform`. `status` without `--hotkey_seed_file` reads no seed and works anywhere.
 
-For the wider Subnet 25 picture see [Bittensor Operations](/full-bars/sn/wiki/Bittensor-Operations). For plain meanings of the words, see the [Glossary](/full-bars/sn/wiki/Bittensor-Glossary).
+For the wider Subnet 25 picture see [Bittensor Operations](https://github.com/full-bars/sn/wiki/Bittensor-Operations). For plain meanings of the words, see the [Glossary](https://github.com/full-bars/sn/wiki/Bittensor-Glossary).

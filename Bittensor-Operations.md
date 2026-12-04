@@ -1,7 +1,7 @@
 # Bittensor Subnet 25: Overview for Operators (sn fork)
 
 > [!TIP]
-> **Most operators can stop at the [Quick Start](/full-bars/sn/wiki/Bittensor-Quick-Start).** You sign one message from your own computer and your nodes keep running as they are. Everything below is background, or for people who want more.
+> **Most operators can stop at the [Quick Start](https://github.com/full-bars/sn/wiki/Bittensor-Quick-Start).** You sign one message from your own computer and your nodes keep running as they are. Everything below is background, or for people who want more.
 
 > [!NOTE]
 > Checked against upstream sn `6ba0e1fc`, server `e25b2419`, connect `4493953f` and sdk `a3048a4e` (2026-11-28), and against [upstream's notices](https://github.com/urfoundation/sn/tree/main/mainnet/notices/). Upstream is still changing the Bittensor side quickly. If a command prints something different from this page, trust the command.
@@ -9,23 +9,23 @@
 ## The short version
 
 - URnetwork is **Subnet 25 (SN25)** on Bittensor. Your nodes can earn the SN25 token (alpha, branded $UR) on top of normal URnetwork earnings.
-- You get paid by signing **one** consent with your Bittensor wallet (your coldkey). It says "pay every node on my URnetwork account to this coldkey". One signature covers every node on your URnetwork account, now and later.
-- **Every sn build from release `v2026.10.21-1077735390-meso` can sign**: the release `provider` download and the container image (`:latest`, and its `:miner` alias) have `provider wallet sign` and `wallet status`. Older builds do not (`provider --help` will not list them); update, or sign with a 3.23-fix or meso-miner `provider`. Sign on your own computer, not inside a container. The consent covers your whole account whichever line the nodes run. Steps are in the [Quick Start](/full-bars/sn/wiki/Bittensor-Quick-Start).
-- Check where you stand with `provider wallet status`, run with that same `provider`. Words you do not know are in the [Glossary](/full-bars/sn/wiki/Bittensor-Glossary).
+- You get paid by signing **one** consent with your Bittensor wallet (your coldkey). It covers nodes on your URnetwork account, now and later. A per-provider consent takes precedence for its node.
+- **Every sn build from release `v2026.10.21-1077735390-meso` can sign**: the release `provider` download and the container image (`:latest`, and its `:miner` alias) have `provider wallet sign` and `wallet status`. Older builds do not (`provider --help` will not list them); update, or sign with a 3.23-fix or meso-miner `provider`. Sign on your own computer, not inside a container. The consent covers your whole account whichever line the nodes run. Steps are in the [Quick Start](https://github.com/full-bars/sn/wiki/Bittensor-Quick-Start).
+- Check where you stand with `provider wallet status`, run with that same `provider`. Words you do not know are in the [Glossary](https://github.com/full-bars/sn/wiki/Bittensor-Glossary).
 
 ## Pool or head: which one am I?
 
 | | Pool tier (almost everyone) | Head tier (optional, advanced) |
 |---|---|---|
 | What it is | Your nodes earn inside URnetwork's shared pool. | You get your own seat (UID) on the subnet. |
-| What you do | Sign the consent once. | A long setup with keys, a fleet file, a burn and per-node binding. See [Head Tier](/full-bars/sn/wiki/Bittensor-Head-Tier). |
-| How you are scored | By the work your nodes do in the pool: usage weighted by quality, with quality kept between 0.75 and 1.0. | By how many different IP ranges (/29 IPv4, /48 IPv6) your nodes served traffic through. |
-| How you are paid | Credited to your coldkey every epoch (7 days). A claim moves it to your wallet. | Paid directly to your hotkey every tempo (about 72 minutes). No claim. |
+| What you do | Sign the consent once. | A long setup with keys, a fleet file, a burn and per-node binding. See [Head Tier](https://github.com/full-bars/sn/wiki/Bittensor-Head-Tier). |
+| How you are scored | By eligible completed usage. Validators use usage and measured quality to weight operator pools. | By how many different IP ranges (/29 IPv4, /48 IPv6) your nodes served traffic through. |
+| How you are paid | Eligible earnings accrue by epoch (about 7 days). After settlement, a claim moves them to your wallet. | Paid directly to your hotkey every tempo (about 72 minutes). No claim. |
 | Where the money waits | In the settlement vault contract (`STSettlementVault` for v1, `STSettlementVault2` for v2). | Nowhere. It is paid by the network. |
 | Up-front cost | None. | A registration burn plus gas, and you can lose the seat. |
 | Earnings promise | None is promised. A share that rounds to zero pays nothing. | None is promised. The seat can be lost. |
 
-If your head seat is lost, your nodes fall back to the pool. A node earns in only one tier at a time.
+A node earns in only one tier at a time. A binding to a live head UID that is active at either epoch boundary excludes the node from that epoch’s pool payout. If the head seat is lost, the node can return to the pool.
 
 ## Claims, explained simply
 
@@ -33,7 +33,7 @@ Your pool earnings are credited to your coldkey. A **claim** is a small blockcha
 
 - Anyone can send the claim. The money always goes to your coldkey.
 - **Optional.** You can wait until the balance is worth the gas fee.
-- **Settlement v2** pays from epoch 4 (about 2026-10-30) on, as upstream's timeline ([`mainnet/TIMELINE-UPDATE.md`](https://github.com/urfoundation/sn/blob/main/mainnet/TIMELINE-UPDATE.md)) set it. Epoch 3 committed no payout root. Upstream moved its funds and the earlier v1 carry to the v2 vault and pays them with the epoch 5 payout, to the providers who did that epoch's work ([`mainnet/notices/2026-10-31-epoch-3-payout-recovery.md`](https://github.com/urfoundation/sn/blob/main/mainnet/notices/2026-10-31-epoch-3-payout-recovery.md)). In v2, credit **never expires**.
+- **Settlement v2** pays from epoch 4 onward. Epoch 3 committed no payout root. The recovered v1 funds were added to epoch 8 funding on December 3. Epoch 3's 4,132.72 α goes to providers by their epoch 3 usage. Epoch 1's 3,482.26 α is paid by epoch 8 usage. See the [recovery notice](https://github.com/urfoundation/sn/blob/main/mainnet/notices/2026-10-31-epoch-3-payout-recovery.md). In v2, credit **never expires**.
 - Before v2 (settlement v1, the earliest epochs), a claim stays open for 8 epochs plus 1 epoch of grace, and an expired claim is carried for the same operator (`claim_ttl_epochs`, `claim_grace_epochs` and `expired_claim_action` in upstream's [`deploy/mainnet/policy-v1.yml`](https://github.com/urfoundation/sn/blob/main/deploy/mainnet/policy-v1.yml)). What carrying means for one operator's payout is not documented here.
 - The SDK the apps are built on can sync pool claims (sdk `23b3c7dd`, `SnPoolClaimSync`). Whether the app you have shows a claim button is **not confirmed**.
 - Command-line claims exist for people who want automation. They need an EVM key with TAO for gas. See [Claiming by hand](#claiming-by-hand-advanced). Claim daemons are in the same `provider` the release and the container image carry.
@@ -52,23 +52,23 @@ Releases: <https://github.com/full-bars/sn/releases>.
 
 Options on that binary:
 
-- `provider wallet sign [<coldkey_ss58>] [--port=<port>] [--no-open]`. Leave the address out to choose the account on the page.
-- No browser: `provider wallet challenge <coldkey_ss58>` prints the exact text (it signs nothing). Sign it elsewhere, then run `provider wallet set <coldkey_ss58> --message="<text>" --signature=<hex>`. Quote the message: it contains spaces and shell-significant characters, and an unquoted copy is split or altered, which makes a valid signature fail verification.
-- `provider wallet set <coldkey_ss58> --coldkey_seed_file=<path>` signs from a seed file. Use it only on your own computer, never on a node.
-- `--wallet-from-epoch=<e> --wallet-through-epoch=<e>` pick an exact window. It spans at most 65,536 epochs. A newer consent must start at a later epoch than the one it replaces.
+- `provider wallet sign <coldkey_ss58> [--port=<port>] [--no-open]`. Supply the coldkey address.
+- `provider wallet challenge <coldkey_ss58>` prints a per-provider consent message for offline signing. Submit it with `provider wallet set <coldkey_ss58> --message="<text>" --signature=<hex>`. Quote the message because it contains spaces and shell-significant characters. These commands use the selected provider credential, so they do not create an account-wide network consent.
+- `provider wallet set <coldkey_ss58> --coldkey_seed_file=<path>` signs a per-provider consent from a seed file. Use it only on your own computer, never on a node.
+- `--wallet-from-epoch=<e> --wallet-through-epoch=<e>` pick an exact window. The tool refuses a shortened window or a start more than two epochs ahead unless you set `URNETWORK_WALLET_ALLOW_ODD_INTERVAL=1`. These checks cannot prevent every gap. The window spans at most 65,536 epochs. A newer consent must start at a later epoch than the one it replaces.
 
 ### What this fork's own commands do
 
 | Command | Result |
 |---|---|
-| `provider wallet set <coldkey>` (sn release binary) | Refused. It only works with `--legacy-network-wallet`. |
+| `provider wallet set <coldkey>` (sn release binary) | A signed provider consent needs a seed file or a message and signature. The explicit legacy mode sends an unsigned network request. |
 | `provider wallet set <coldkey> --legacy-network-wallet` | Old unsigned request. A login proof, **not paid**. |
-| `provider provide --wallet=<coldkey>` | The same unsigned request at startup. A failure is logged and the provider keeps providing. |
-| `provider wallet hotkey challenge|set|status` | Hotkey delegation. Not needed with one operator. `set` has `--replace-other-hotkey`. |
+| `provider provide --wallet=<coldkey>` | Attempts a provider wallet setup at startup. A signed consent needs proof options. A failure is logged and the provider keeps providing. |
+| `provider wallet hotkey challenge|set|status` | Hotkey delegation for a hotkey-owned account, including one serving multiple operators. |
 | `provider wallet set <coldkey> --coldkey_seed_file=<path>` | A signed consent for **one node's client** only. It wins over the account-wide consent for that node. |
 | `bind-head`, `unbind-head` (removed) | The older head path (`--hotkey`, `--registrant`, `--contract`). It belonged to the archived relay and the release `provider` no longer has it. Use `provider fleet bind`. |
 
-Docker users: you do not change the container command for this. A run that still passes `--wallet=<coldkey>` and `--legacy-network-wallet` can drop both.
+Docker users: you do not change the container command for this. A run using `--wallet=<coldkey>` for a per-provider consent is separate from account-wide network consent.
 
 ## bind-head and unbind-head (removed)
 
@@ -76,8 +76,8 @@ Docker users: you do not change the container command for this. A run that still
 
 ## Other pages, only if you need them
 
-- [Head Tier](/full-bars/sn/wiki/Bittensor-Head-Tier): the advanced head-tier path. The fleet commands are in the release `provider` and the container image.
-- Hotkey delegation, multi-operator mode (`provide --all-operators`) and claim daemons are in the `provider` that the release and the container image (`ghcr.io/full-bars/sn:latest`, see [Miner Image](/full-bars/sn/wiki/Miner-Image)) both carry. Most operators do not need them.
+- [Head Tier](https://github.com/full-bars/sn/wiki/Bittensor-Head-Tier): the advanced head-tier path. The fleet commands are in the release `provider` and the container image.
+- Hotkey delegation, multi-operator mode (`provide --all-operators`) and claim daemons are in the `provider` that the release and the container image (`ghcr.io/full-bars/sn:latest`, see [Miner Image](https://github.com/full-bars/sn/wiki/Miner-Image)) both carry. Most operators do not need them.
 
 ## Claiming by hand (advanced)
 
@@ -123,16 +123,16 @@ The network operator publishes [dated notices](https://github.com/urfoundation/s
 ## FAQ
 
 ### Do I have to do anything?
-Run `provider wallet status` (every sn build from `v2026.10.21-1077735390-meso` has it). If it shows a network consent in effect, you are done. If not, sign once from your own computer. See the [Quick Start](/full-bars/sn/wiki/Bittensor-Quick-Start). Nothing else is required, and your nodes keep providing either way.
+Run `provider wallet status` (every sn build from `v2026.10.21-1077735390-meso` has it). If it shows a network consent in effect, you are done. If not, sign once from your own computer. See the [Quick Start](https://github.com/full-bars/sn/wiki/Bittensor-Quick-Start). Nothing else is required, and your nodes keep providing either way.
 
 ### I linked my wallet on the website or in the app. Am I paid?
 Not necessarily. The older "connect wallet" link is only a login proof, and payouts do not use it. A signed consent is what counts. Confirm with `provider wallet status`. If it says `NOT a consent`, sign once.
 
 ### Why did my browser wallet not pop up?
-You probably ran the old unsigned path (`provide --wallet=`, `--legacy-network-wallet`). That sends an address without a signature, and without a signature nothing gets paid. Use `provider wallet sign`, which does open your wallet.
+The legacy network-wallet request sends an address without signed consent. Payouts do not use that request. Use `provider wallet sign`, which does open your wallet.
 
 ### What can the signature do?
-It covers every node on your URnetwork account. Your recovery phrase never leaves the wallet extension, which shows exactly what it signs. The signature cannot move your funds. It decides which wallet gets paid.
+It covers nodes on your URnetwork account, except where a per-provider consent takes precedence. Your recovery phrase never leaves the wallet extension, which shows exactly what it signs. The signature cannot move your funds. It decides which wallet gets paid.
 
 ### Do I need a UID to earn?
 No. Pool operators have no UID. Only head fleets hold a seat.
@@ -147,7 +147,7 @@ No. It lasts 65,536 epochs. Sign again only to change the wallet.
 Nothing already signed is lost: signed entries are saved and finished after a restart. Unsigned settlement-v1 claims are different, because they stay subject to claimability and expiry rules while the daemon is stopped, so claim them inside their window.
 
 ### Is the head tier worth it?
-For most operators, no. See [Head Tier](/full-bars/sn/wiki/Bittensor-Head-Tier) for what it takes and its current status. It needs `provider fleet ...`, which the sn release `provider` and the container image have, as do 3.23-fix and meso-miner builds.
+For most operators, no. See [Head Tier](https://github.com/full-bars/sn/wiki/Bittensor-Head-Tier) for what it takes and its current status. It needs `provider fleet ...`, which the sn release `provider` and the container image have, as do 3.23-fix and meso-miner builds.
 
 ## Safety rules
 
